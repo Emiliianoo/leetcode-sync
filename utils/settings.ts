@@ -5,6 +5,9 @@ export const tokenSetting = storage.defineItem<string>("local:token", { fallback
 export const ownerSetting = storage.defineItem<string>("local:owner", { fallback: "" });
 export const repoSetting = storage.defineItem<string>("local:repo", { fallback: "" });
 
+// On/off switch in the popup. Off pauses automatic uploads; manual uploads still work.
+export const enabledSetting = storage.defineItem<boolean>("local:enabled", { fallback: true });
+
 export interface Settings {
   token: string;
   owner: string;

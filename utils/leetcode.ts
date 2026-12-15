@@ -23,3 +23,9 @@ export interface SubmissionDetailsResponse {
   data?: { submissionDetails: SubmissionDetails | null };
   errors?: { message: string }[];
 }
+
+// The submission id in a LeetCode URL path,
+// e.g. /problems/two-sum/submissions/123/ or /submissions/detail/123/
+export function submissionIdFromPath(pathname: string): string | undefined {
+  return pathname.match(/submissions\/(?:detail\/)?(\d+)/)?.[1];
+}

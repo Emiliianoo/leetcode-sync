@@ -1,32 +1,88 @@
+import { showIdleBadge, showStatusBadge } from "@/utils/badge";
 import type { GitHubError, GitHubFile, GitHubPutFileBody } from "@/utils/github";
-import { isUploadMessage, type UploadResponse } from "@/utils/messages";
-import { getSettings } from "@/utils/settings";
+import { recordUpload, type HistoryEntry } from "@/utils/history";
+import {
+  isUploadErrorMessage,
+  isUploadMessage,
+  type UploadMessage,
+  type UploadResponse,
+} from "@/utils/messages";
+import { enabledSetting, getSettings } from "@/utils/settings";
 
 export default defineBackground(() => {
+  // The badge isn't saved across browser restarts, so set it every time the worker starts
+  void showIdleBadge();
+  enabledSetting.watch(() => void showIdleBadge());
+
   browser.runtime.onMessage.addListener(
     (message: unknown, _sender, sendResponse: (response: UploadResponse) => void) => {
+      if (isUploadErrorMessage(message)) {
+        void finish({
+          submissionId: message.submissionId,
+          status: "error",
+          time: Date.now(),
+          error: message.error,
+        });
+        return;
+      }
+
       if (!isUploadMessage(message)) return;
 
-      uploadFile(message.path, message.content, message.commitMessage)
-        .then(({ skipped }) => sendResponse({ ok: true, skipped }))
-        .catch((error: unknown) => sendResponse({ ok: false, error: errorMessage(error) }));
-
+      handleUpload(message).then(sendResponse);
       return true; // keep the channel open for the async response
     },
   );
 });
 
+async function handleUpload(message: UploadMessage): Promise<UploadResponse> {
+  const entry: HistoryEntry = {
+    submissionId: message.submissionId,
+    status: "uploading",
+    time: Date.now(),
+    title: message.title,
+    lang: message.lang,
+  };
+  await recordUpload(entry);
+  await showStatusBadge("uploading");
+
+  try {
+    const { skipped, fileUrl } = await uploadFile(
+      message.path,
+      message.content,
+      message.commitMessage,
+    );
+    await finish({
+      ...entry,
+      status: skipped ? "skipped" : "uploaded",
+      time: Date.now(),
+      url: fileUrl,
+    });
+    return { ok: true, skipped };
+  } catch (error) {
+    const text = errorMessage(error);
+    await finish({ ...entry, status: "error", time: Date.now(), error: text });
+    return { ok: false, error: text };
+  }
+}
+
+// Save the final state and show it on the badge
+async function finish(entry: HistoryEntry): Promise<void> {
+  await recordUpload(entry);
+  await showStatusBadge(entry.status);
+}
+
 async function uploadFile(
   path: string,
   content: string,
   commitMessage: string,
-): Promise<{ skipped: boolean }> {
+): Promise<{ skipped: boolean; fileUrl: string }> {
   const { token, owner, repo } = await getSettings();
 
   if (!token || !owner || !repo) {
     throw new Error("Extension not configured (missing token, owner or repo)");
   }
 
+  const fileUrl = `https://github.com/${owner}/${repo}/blob/HEAD/${path}`;
   const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
   const headers: HeadersInit = {
     Authorization: `Bearer ${token}`,
@@ -47,7 +103,7 @@ async function uploadFile(
 
   // 2. Same code already in the repo: skip, so we don't create empty commits
   if (sha && sha === (await gitBlobSha(content))) {
-    return { skipped: true };
+    return { skipped: true, fileUrl };
   }
 
   // 3. Create or update the file
@@ -66,7 +122,7 @@ async function uploadFile(
     throw await gitHubError(putResponse);
   }
 
-  return { skipped: false };
+  return { skipped: false, fileUrl };
 }
 
 async function gitHubError(response: Response): Promise<Error> {
