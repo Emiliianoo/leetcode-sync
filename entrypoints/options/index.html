@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leetcode-Sync · Settings</title>
+    <meta name="manifest.open_in_tab" content="true" />
+  </head>
+  <body>
+    <main class="card">
+      <header>
+        <img class="logo" src="../../assets/logo.svg" alt="" />
+        <div>
+          <h1>Leetcode-Sync</h1>
+          <p class="subtitle">
+            Accepted solutions are pushed to your repo automatically.
+          </p>
+        </div>
+      </header>
+
+      <form id="form">
+        <div class="field">
+          <label for="token">GitHub token</label>
+          <div class="with-toggle">
+            <input
+              id="token"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="github_pat_…"
+            />
+            <button type="button" class="toggle" id="toggle-token">Show</button>
+          </div>
+          <div class="hint">
+            Use a
+            <a
+              href="https://github.com/settings/personal-access-tokens/new"
+              target="_blank"
+              >fine-grained token</a
+            >
+            with access to only this repository and the permission
+            <b>Contents: Read and write</b>.
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="owner">GitHub username</label>
+            <input
+              id="owner"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="octocat"
+            />
+          </div>
+          <div class="field">
+            <label for="repo">Repository</label>
+            <input
+              id="repo"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="leetcode-solutions"
+            />
+          </div>
+        </div>
+
+        <footer>
+          <button type="submit">Save</button>
+          <span id="status">Saved ✓</span>
+        </footer>
+      </form>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
