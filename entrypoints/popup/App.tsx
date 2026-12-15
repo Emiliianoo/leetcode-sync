@@ -1,37 +1,82 @@
-import wxtLogo from '/wxt.svg';
-import { useState } from 'react';
+import { useEffect, type MouseEvent } from "react";
+import { showIdleBadge } from "@/utils/badge";
+import { historyItem } from "@/utils/history";
+import { enabledSetting, ownerSetting, repoSetting, tokenSetting } from "@/utils/settings";
+import { HistoryList } from "./HistoryList";
+import { useActiveTab, useStorageItem } from "./hooks";
+import { UploadCurrent } from "./UploadCurrent";
 
-import reactLogo from '@/assets/react.svg';
+export default function App() {
+  const enabled = useStorageItem(enabledSetting);
+  const token = useStorageItem(tokenSetting);
+  const owner = useStorageItem(ownerSetting);
+  const repo = useStorageItem(repoSetting);
+  const history = useStorageItem(historyItem);
+  const tab = useActiveTab();
 
-import './App.css';
+  // Opening the popup counts as seeing the result: clear the "!" badge,
+  // unless an upload is still running (its "…" stays until it finishes)
+  useEffect(() => {
+    void historyItem.getValue().then((entries) => {
+      if (!entries.some((entry) => entry.status === "uploading")) void showIdleBadge();
+    });
+  }, []);
 
-function App() {
-  const [count, setCount] = useState(0);
+  const loaded =
+    enabled !== undefined && token !== undefined && owner !== undefined && repo !== undefined;
+  const configured = Boolean(token && owner && repo);
 
   return (
-    <>
-      <div>
-        <a href="https://wxt.dev" target="_blank">
-          <img src={wxtLogo} className="logo" alt="WXT logo" />
+    <main>
+      <header>
+        <h1>Leetcode-Sync</h1>
+        {enabled !== undefined && (
+          <label className="switch">
+            <span className="switch-label">{enabled ? "Auto-sync on" : "Auto-sync off"}</span>
+            <button
+              role="switch"
+              aria-checked={enabled}
+              aria-label="Automatic uploads"
+              onClick={() => void enabledSetting.setValue(!enabled)}
+            />
+          </label>
+        )}
+      </header>
+
+      {loaded && !configured && (
+        <section className="notice">
+          Add your GitHub token, username and repository in{" "}
+          <a href="#" onClick={openOptions}>
+            Settings
+          </a>{" "}
+          to start syncing.
+        </section>
+      )}
+
+      <section>
+        <UploadCurrent tab={tab} />
+      </section>
+
+      <section>
+        <h2>Recent uploads</h2>
+        {history && <HistoryList history={history} />}
+      </section>
+
+      <footer>
+        {configured && (
+          <span className="muted">
+            {owner}/{repo}
+          </span>
+        )}
+        <a href="#" onClick={openOptions}>
+          Settings
         </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>WXT + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the WXT and React logos to learn more
-      </p>
-    </>
+      </footer>
+    </main>
   );
 }
 
-export default App;
+function openOptions(event: MouseEvent) {
+  event.preventDefault();
+  void browser.runtime.openOptionsPage();
+}

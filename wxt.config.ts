@@ -5,7 +5,7 @@ export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   manifest: {
     name: "Leetcode-Sync",
-    permissions: ["storage"],
+    permissions: ["storage", "activeTab"],
     host_permissions: ["https://api.github.com/*"],
   },
 });
