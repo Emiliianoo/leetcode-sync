@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="96" alt="Leetcode-Sync logo"></p>
+
 # Leetcode-Sync
 
 A Chrome extension that pushes your accepted LeetCode solutions to a GitHub repository automatically.
@@ -65,7 +67,7 @@ Solve problems on [leetcode.com](https://leetcode.com) as usual. When a submissi
 | Badge | Meaning |
 |---|---|
 | `…` | The upload is in progress |
-| `✓` (green) | Committed to your repo. Clears after a few seconds |
+| `✓` (lime) | Committed to your repo. Clears after a few seconds |
 | `=` (gray) | Same code was already there, so nothing was committed. Clears after a few seconds |
 | `!` (red) | The upload failed. Open the popup to see why; the badge clears when you do |
 | `OFF` | Automatic uploads are paused |
@@ -76,7 +78,7 @@ Pin the extension to the toolbar (puzzle icon → pin) so the badge is always vi
 
 Click the toolbar icon to open it:
 
-- **Power button**: pauses or resumes automatic uploads. Green means on, red means paused. While paused, you can still upload by hand.
+- **Power button**: pauses or resumes automatic uploads. Lime means on, red means paused. While paused, you can still upload by hand.
 - **⬆️ Upload this submission**: appears when the active tab is one of your submissions on LeetCode. Use it to upload older solutions. If it says to refresh the tab, the extension was updated after the tab was opened.
 - **Recent uploads**: the last 20 uploads with their result, language and time. Click a title to open the file on GitHub. Failed uploads show the error; check the token, username and repo in **Settings**.
 

@@ -3,13 +3,24 @@
 import type { UploadStatus } from "@/utils/history";
 import { enabledSetting } from "@/utils/settings";
 
-const GRAY = "#656d76";
+// Brand colors
+const DARK = "#20231c";
+const LIME = "#c6f432";
+const GRAY = "#6e7264";
+const RED = "#d93a2b";
+const WHITE = "#ffffff";
 
-const STATUS_BADGES: Record<UploadStatus, { text: string; color: string }> = {
-  uploading: { text: "…", color: GRAY },
-  uploaded: { text: "✓", color: "#1a7f37" },
-  skipped: { text: "=", color: GRAY },
-  error: { text: "!", color: "#cf222e" },
+interface BadgeStyle {
+  text: string;
+  color: string; // background
+  textColor: string;
+}
+
+const STATUS_BADGES: Record<UploadStatus, BadgeStyle> = {
+  uploading: { text: "…", color: GRAY, textColor: WHITE },
+  uploaded: { text: "✓", color: LIME, textColor: DARK },
+  skipped: { text: "=", color: GRAY, textColor: WHITE },
+  error: { text: "!", color: RED, textColor: WHITE },
 };
 
 // How long ✓ and = stay before going back to idle. "!" stays until the popup is opened,
@@ -18,17 +29,17 @@ const RESET_AFTER_MS = 4000;
 
 let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
-async function setBadge(text: string, color: string): Promise<void> {
+async function setBadge({ text, color, textColor }: BadgeStyle): Promise<void> {
   clearTimeout(resetTimer); // a newer state wins over a pending reset
   await Promise.all([
     browser.action.setBadgeText({ text }),
     browser.action.setBadgeBackgroundColor({ color }),
+    browser.action.setBadgeTextColor({ color: textColor }),
   ]);
 }
 
 export async function showStatusBadge(status: UploadStatus): Promise<void> {
-  const { text, color } = STATUS_BADGES[status];
-  await setBadge(text, color);
+  await setBadge(STATUS_BADGES[status]);
   if (status === "uploaded" || status === "skipped") {
     resetTimer = setTimeout(() => void showIdleBadge(), RESET_AFTER_MS);
   }
@@ -37,5 +48,5 @@ export async function showStatusBadge(status: UploadStatus): Promise<void> {
 // Resting state: "OFF" while automatic uploads are paused, nothing otherwise
 export async function showIdleBadge(): Promise<void> {
   const enabled = await enabledSetting.getValue();
-  await setBadge(enabled ? "" : "OFF", GRAY);
+  await setBadge({ text: enabled ? "" : "OFF", color: GRAY, textColor: WHITE });
 }

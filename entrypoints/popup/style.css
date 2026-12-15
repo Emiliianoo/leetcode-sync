@@ -1,26 +1,16 @@
-/* Same palette as the options page */
+/* Leetcode-Sync palette (dark only), shared with the options page */
 :root {
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --text: #1f2328;
-  --muted: #656d76;
-  --border: #d0d7de;
-  --accent: #ffa116; /* LeetCode orange */
-  --accent-text: #1f2328;
-  --success: #1a7f37;
-  --error: #cf222e;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --text: #e6edf3;
-    --muted: #8d96a0;
-    --border: #30363d;
-    --success: #3fb950;
-    --error: #f85149;
-  }
+  color-scheme: dark;
+  --bg: #0e0f0c; /* page background */
+  --card: #20231c; /* brand dark: surfaces */
+  --text: #ecede6;
+  --muted: #a3a39a; /* secondary text */
+  --border: color-mix(in srgb, #6e7264 40%, transparent);
+  --accent: #c6f432; /* brand lime */
+  --accent-text: #20231c;
+  --focus: color-mix(in srgb, #c6f432 35%, transparent);
+  --success: #c6f432;
+  --error: #ff6b5e;
 }
 
 * {
@@ -30,7 +20,7 @@
 body {
   margin: 0;
   width: 340px;
-  background: var(--card);
+  background: var(--bg);
   color: var(--text);
   font:
     13px/1.45 -apple-system,
@@ -58,8 +48,15 @@ section + section {
 header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  background: var(--card);
   border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
 }
 
 h1 {
@@ -163,7 +160,7 @@ a {
 
 /* ─── Not configured ─── */
 .notice {
-  background: rgba(255, 161, 22, 0.12);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 /* ─── Manual upload ─── */

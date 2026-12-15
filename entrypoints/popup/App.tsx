@@ -1,4 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
+import logo from "@/assets/logo.svg";
 import { showIdleBadge } from "@/utils/badge";
 import { historyItem } from "@/utils/history";
 import { enabledSetting, ownerSetting, repoSetting, tokenSetting } from "@/utils/settings";
@@ -30,6 +31,7 @@ export default function App() {
   return (
     <main>
       <header>
+        <img className="logo" src={logo} alt="" />
         <h1>Leetcode-Sync</h1>
       </header>
 
