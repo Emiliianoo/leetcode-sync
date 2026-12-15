@@ -4,6 +4,7 @@ import { historyItem } from "@/utils/history";
 import { enabledSetting, ownerSetting, repoSetting, tokenSetting } from "@/utils/settings";
 import { HistoryList } from "./HistoryList";
 import { useActiveTab, useStorageItem } from "./hooks";
+import { PowerToggle } from "./PowerToggle";
 import { UploadCurrent } from "./UploadCurrent";
 
 export default function App() {
@@ -30,18 +31,9 @@ export default function App() {
     <main>
       <header>
         <h1>Leetcode-Sync</h1>
-        {enabled !== undefined && (
-          <label className="switch">
-            <span className="switch-label">{enabled ? "Auto-sync on" : "Auto-sync off"}</span>
-            <button
-              role="switch"
-              aria-checked={enabled}
-              aria-label="Automatic uploads"
-              onClick={() => void enabledSetting.setValue(!enabled)}
-            />
-          </label>
-        )}
       </header>
+
+      {enabled !== undefined && <PowerToggle enabled={enabled} />}
 
       {loaded && !configured && (
         <section className="notice">

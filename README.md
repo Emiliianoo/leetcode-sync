@@ -76,7 +76,7 @@ Pin the extension to the toolbar (puzzle icon → pin) so the badge is always vi
 
 Click the toolbar icon to open it:
 
-- **Auto-sync switch**: pauses or resumes automatic uploads. While paused, you can still upload by hand.
+- **Power button**: pauses or resumes automatic uploads. Green means on, red means paused. While paused, you can still upload by hand.
 - **⬆️ Upload this submission**: appears when the active tab is one of your submissions on LeetCode. Use it to upload older solutions. If it says to refresh the tab, the extension was updated after the tab was opened.
 - **Recent uploads**: the last 20 uploads with their result, language and time. Click a title to open the file on GitHub. Failed uploads show the error; check the token, username and repo in **Settings**.
 
@@ -101,7 +101,7 @@ Uploading the same problem again in the same language overwrites its file, and t
 | `entrypoints/inject.content.ts` | Runs inside LeetCode's page and watches its `fetch` calls for the submission check that comes back **Accepted** |
 | `entrypoints/content.ts` | Gets that signal (or a request from the popup), fetches the submission details (code, language, runtime) from LeetCode's GraphQL API and sends them to the background. It adds nothing to the page |
 | `entrypoints/background.ts` | Service worker that commits the file through the GitHub Contents API, records the result in the upload history and updates the toolbar badge |
-| `entrypoints/popup/` | React popup: auto-sync switch, manual upload and recent uploads |
+| `entrypoints/popup/` | React popup: power button, manual upload and recent uploads |
 | `entrypoints/options/` | Settings page for the token, username and repository |
 | `utils/` | Shared code: message types and checks, typed storage (settings, on/off flag, history), badge, LeetCode and GitHub response types |
 

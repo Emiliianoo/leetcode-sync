@@ -9,7 +9,6 @@
   --accent-text: #1f2328;
   --success: #1a7f37;
   --error: #cf222e;
-  --off: #8c959f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,7 +20,6 @@
     --border: #30363d;
     --success: #3fb950;
     --error: #f85149;
-    --off: #484f58;
   }
 }
 
@@ -98,54 +96,69 @@ a {
   color: var(--success);
 }
 
-/* ─── On/off switch ─── */
-.switch {
+/* ─── Power button ─── */
+.power {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
+  gap: 10px;
+  padding: 20px 16px 16px;
+  text-align: center;
 }
 
-.switch-label {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.switch button {
-  position: relative;
-  width: 34px;
-  height: 20px;
+.power-button {
+  --tone: var(--success);
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
   padding: 0;
-  border: none;
-  border-radius: 10px;
-  background: var(--off);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.switch button::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  border: 2px solid var(--tone);
   border-radius: 50%;
-  background: #fff;
-  transition: transform 0.15s;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
 }
 
-.switch button[aria-checked="true"] {
-  background: var(--accent);
+.power-button.off {
+  --tone: var(--error);
 }
 
-.switch button[aria-checked="true"]::after {
-  transform: translateX(14px);
+.power-button:hover {
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
 }
 
-.switch button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.power-button:active {
+  transform: scale(0.96);
+}
+
+.power-button:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 3px;
+}
+
+.power-button svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.power-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.power-label .muted {
+  font-size: 12px;
 }
 
 /* ─── Not configured ─── */
@@ -167,7 +180,7 @@ button.primary {
   color: var(--accent-text);
   background: var(--accent);
   border: none;
-  border-radius: 8px;
+  border-radius: 4px;
   cursor: pointer;
   transition: filter 0.15s;
 }
