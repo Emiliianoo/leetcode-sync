@@ -1,8 +1,8 @@
 {
-  "name": "wxt-react-starter",
-  "version": "0.0.0",
+  "name": "leetcode-sync",
+  "version": "1.0.0",
   "private": true,
-  "description": "manifest.json description",
+  "description": "Push accepted LeetCode solutions to a GitHub repo automatically.",
   "type": "module",
   "scripts": {
     "dev": "wxt",
