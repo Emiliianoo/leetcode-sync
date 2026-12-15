@@ -1,3 +1,4 @@
+import type { SubmissionCheck } from "@/utils/leetcode";
 import type { AcceptedMessage } from "@/utils/messages";
 
 // Runs inside LeetCode's own page (MAIN world).
@@ -9,7 +10,9 @@ export default defineContentScript({
   main() {
     const originalFetch = window.fetch;
 
-    window.fetch = async (...args: Parameters<typeof fetch>) => {
+    window.fetch = async (
+      ...args: Parameters<typeof fetch>
+    ): Promise<Response> => {
       // Let LeetCode's request go through normally
       const response = await originalFetch(...args);
 
@@ -26,8 +29,8 @@ export default defineContentScript({
         response
           .clone()
           .json()
-          .then((data) => {
-            if (data.state === "SUCCESS" && data.status_msg === "Accepted") {
+          .then((check: SubmissionCheck) => {
+            if (check.state === "SUCCESS" && check.status_msg === "Accepted") {
               const message: AcceptedMessage = {
                 type: "LC_ACCEPTED",
                 submissionId,

@@ -1,6 +1,13 @@
-import type { AcceptedMessage, UploadMessage, UploadResponse } from "@/utils/messages";
+import type { SubmissionDetails, SubmissionDetailsResponse } from "@/utils/leetcode";
+import {
+  isAcceptedMessage,
+  sendUpload,
+  type UploadMessage,
+  type UploadResponse,
+} from "@/utils/messages";
 
-const EXTENSIONS: Record<string, string> = {
+// LeetCode language name → file extension
+const EXTENSIONS: Readonly<Record<string, string>> = {
   python3: "py",
   python: "py",
   cpp: "cpp",
@@ -16,25 +23,17 @@ const EXTENSIONS: Record<string, string> = {
   ruby: "rb",
 };
 
-interface SubmissionDetails {
-  code: string;
-  runtimeDisplay: string;
-  memoryDisplay: string;
-  lang: { name: string };
-  question: { questionFrontendId: string; title: string; titleSlug: string };
-}
-
 export default defineContentScript({
   matches: ["https://leetcode.com/*"],
   main(ctx) {
     const uploadedIds = new Set<string>(); // avoid uploading the same submission twice
 
     // ─── Automatic: listen for the message from inject.content.ts ───
-    ctx.addEventListener(window, "message", (event: MessageEvent<AcceptedMessage>) => {
+    ctx.addEventListener(window, "message", (event: MessageEvent<unknown>) => {
       // Only accept messages from this same window, with our type
-      if (event.source !== window || event.data?.type !== "LC_ACCEPTED") return;
+      if (event.source !== window || !isAcceptedMessage(event.data)) return;
 
-      uploadSubmission(event.data.submissionId);
+      void uploadSubmission(event.data.submissionId);
     });
 
     // ─── Manual: the button, as a backup ───
@@ -46,7 +45,7 @@ export default defineContentScript({
 
     // Only show it while a submission is open. LeetCode is a single-page app, so the
     // URL changes without a reload and we have to keep checking
-    function updateButtonVisibility() {
+    function updateButtonVisibility(): void {
       button.style.display = currentSubmissionId() ? "" : "none";
     }
     updateButtonVisibility();
@@ -54,18 +53,18 @@ export default defineContentScript({
 
     button.addEventListener("click", () => {
       const submissionId = currentSubmissionId();
-      if (submissionId) uploadSubmission(submissionId);
+      if (submissionId) void uploadSubmission(submissionId);
     });
 
     // ─── Shared logic ───
-    async function uploadSubmission(submissionId: string) {
+    async function uploadSubmission(submissionId: string): Promise<void> {
       if (uploadedIds.has(submissionId)) return;
       uploadedIds.add(submissionId);
 
       showToast("⏳ Uploading to GitHub...");
 
       // On any failure, forget the id so the user can retry
-      const fail = (text: string, error: unknown) => {
+      const fail = (text: string, error: unknown): void => {
         uploadedIds.delete(submissionId);
         showToast(text);
         console.error(error);
@@ -89,19 +88,16 @@ export default defineContentScript({
         commitMessage: `${title} (${submission.runtimeDisplay}, ${submission.memoryDisplay})`,
       };
 
-      let response: UploadResponse | undefined;
+      let response: UploadResponse;
       try {
-        response = await browser.runtime.sendMessage(message);
+        response = await sendUpload(message);
       } catch (error) {
         // Happens when the extension is reloaded/updated while this tab stays open
         return fail("❌ Extension was reloaded, refresh the page", error);
       }
 
-      if (!response?.ok) {
-        return fail(
-          "❌ GitHub error (see console)",
-          response?.error ?? "No response from the extension",
-        );
+      if (!response.ok) {
+        return fail("❌ GitHub error (see console)", response.error);
       }
 
       showToast(response.skipped ? `✔️ ${title} already up to date` : `✅ ${title} uploaded`);
@@ -139,16 +135,17 @@ async function fetchSubmission(submissionId: string): Promise<SubmissionDetails>
     }),
   });
 
-  const json = await response.json();
-  if (!json.data?.submissionDetails) {
+  const json = (await response.json()) as SubmissionDetailsResponse;
+  const details = json.data?.submissionDetails;
+  if (!details) {
     throw new Error(
       "LeetCode didn't return the submission: " + JSON.stringify(json.errors ?? json),
     );
   }
-  return json.data.submissionDetails;
+  return details;
 }
 
-function showToast(text: string) {
+function showToast(text: string): void {
   document.getElementById("lc-sync-toast")?.remove(); // only one at a time
 
   const toast = document.createElement("div");

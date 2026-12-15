@@ -1,15 +1,17 @@
-import type { UploadMessage, UploadResponse } from "@/utils/messages";
+import type { GitHubError, GitHubFile, GitHubPutFileBody } from "@/utils/github";
+import { isUploadMessage, type UploadResponse } from "@/utils/messages";
+import { getSettings } from "@/utils/settings";
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener(
-    (message: UploadMessage, _sender, sendResponse: (response: UploadResponse) => void) => {
-      if (message.type === "upload") {
-        uploadFile(message.path, message.content, message.commitMessage)
-          .then(({ skipped }) => sendResponse({ ok: true, skipped }))
-          .catch((error: Error) => sendResponse({ ok: false, error: error.message }));
+    (message: unknown, _sender, sendResponse: (response: UploadResponse) => void) => {
+      if (!isUploadMessage(message)) return;
 
-        return true; // keep the channel open for the async response
-      }
+      uploadFile(message.path, message.content, message.commitMessage)
+        .then(({ skipped }) => sendResponse({ ok: true, skipped }))
+        .catch((error: unknown) => sendResponse({ ok: false, error: errorMessage(error) }));
+
+      return true; // keep the channel open for the async response
     },
   );
 });
@@ -19,18 +21,14 @@ async function uploadFile(
   content: string,
   commitMessage: string,
 ): Promise<{ skipped: boolean }> {
-  const { token, owner, repo } = (await browser.storage.local.get([
-    "token",
-    "owner",
-    "repo",
-  ])) as { token?: string; owner?: string; repo?: string };
+  const { token, owner, repo } = await getSettings();
 
   if (!token || !owner || !repo) {
     throw new Error("Extension not configured (missing token, owner or repo)");
   }
 
   const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-  const headers = {
+  const headers: HeadersInit = {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
   };
@@ -40,12 +38,11 @@ async function uploadFile(
   const getResponse = await fetch(url, { headers, cache: "no-store" });
   let sha: string | undefined;
   if (getResponse.ok) {
-    const data = await getResponse.json();
-    sha = data.sha;
+    const file = (await getResponse.json()) as GitHubFile;
+    sha = file.sha;
   } else if (getResponse.status !== 404) {
     // 404 just means "new file"; anything else (bad token, rate limit...) is a real error
-    const error = await getResponse.json().catch(() => ({}));
-    throw new Error(`GitHub ${getResponse.status}: ${error.message ?? "request failed"}`);
+    throw await gitHubError(getResponse);
   }
 
   // 2. Same code already in the repo: skip, so we don't create empty commits
@@ -54,22 +51,31 @@ async function uploadFile(
   }
 
   // 3. Create or update the file
+  const body: GitHubPutFileBody = {
+    message: commitMessage,
+    content: toBase64(content),
+    sha,
+  };
   const putResponse = await fetch(url, {
     method: "PUT",
     headers,
-    body: JSON.stringify({
-      message: commitMessage,
-      content: toBase64(content),
-      sha,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!putResponse.ok) {
-    const error = await putResponse.json().catch(() => ({}));
-    throw new Error(`GitHub ${putResponse.status}: ${error.message ?? "request failed"}`);
+    throw await gitHubError(putResponse);
   }
 
   return { skipped: false };
+}
+
+async function gitHubError(response: Response): Promise<Error> {
+  const error = (await response.json().catch(() => ({}))) as GitHubError;
+  return new Error(`GitHub ${response.status}: ${error.message ?? "request failed"}`);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 // Git identifies a file by sha1("blob <byte length>\0<bytes>"), the same sha GitHub returns

@@ -1,17 +1,27 @@
 import "./style.css";
+import { getSettings, saveSettings } from "@/utils/settings";
 
-const tokenInput = document.getElementById("token") as HTMLInputElement;
-const ownerInput = document.getElementById("owner") as HTMLInputElement;
-const repoInput = document.getElementById("repo") as HTMLInputElement;
-const toggleButton = document.getElementById("toggle-token") as HTMLButtonElement;
-const statusText = document.getElementById("status") as HTMLSpanElement;
-const form = document.getElementById("form") as HTMLFormElement;
+// getElementById returns a plain HTMLElement (or null): check it's the element we expect
+function getElement<T extends HTMLElement>(id: string, type: new () => T): T {
+  const element = document.getElementById(id);
+  if (!(element instanceof type)) {
+    throw new Error(`#${id} is missing or is not a ${type.name}`);
+  }
+  return element;
+}
+
+const tokenInput = getElement("token", HTMLInputElement);
+const ownerInput = getElement("owner", HTMLInputElement);
+const repoInput = getElement("repo", HTMLInputElement);
+const toggleButton = getElement("toggle-token", HTMLButtonElement);
+const statusText = getElement("status", HTMLSpanElement);
+const form = getElement("form", HTMLFormElement);
 
 // On load: fill the inputs with the saved values
-browser.storage.local.get(["token", "owner", "repo"]).then((data) => {
-  tokenInput.value = (data.token as string | undefined) ?? "";
-  ownerInput.value = (data.owner as string | undefined) ?? "";
-  repoInput.value = (data.repo as string | undefined) ?? "";
+void getSettings().then(({ token, owner, repo }) => {
+  tokenInput.value = token;
+  ownerInput.value = owner;
+  repoInput.value = repo;
 });
 
 // Show / hide the token
@@ -23,10 +33,10 @@ toggleButton.addEventListener("click", () => {
 
 // On save (button click or Enter): write the values to storage
 let hideStatusTimer: ReturnType<typeof setTimeout> | undefined;
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", async (event: SubmitEvent) => {
   event.preventDefault();
 
-  await browser.storage.local.set({
+  await saveSettings({
     token: tokenInput.value.trim(),
     owner: ownerInput.value.trim(),
     repo: repoInput.value.trim(),
