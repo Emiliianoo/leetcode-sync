@@ -14,15 +14,36 @@ Submit a solution on LeetCode, and as soon as it's **Accepted** the code is comm
 
 ## Installation
 
-The extension isn't on the Chrome Web Store, so you load it unpacked:
+The extension isn't on the Chrome Web Store, so you load it unpacked.
 
-1. Clone this repository:
+### From a release (recommended)
+
+1. Download `leetcode-sync-<version>-chrome.zip` from the [latest release](https://github.com/Emiliianoo/leetcode-sync/releases/latest).
+2. Unzip it into a folder you'll keep. Chrome loads the extension from that folder, so don't delete it.
+3. Open `chrome://extensions` in Chrome.
+4. Turn on **Developer mode** (top right).
+5. Click **Load unpacked** and select the unzipped folder.
+
+To update, download the new release, replace the folder's contents and click the reload button on the extension's card. Your settings are kept.
+
+### From source
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+1. Clone this repository and install the dependencies:
    ```sh
    git clone https://github.com/Emiliianoo/leetcode-sync.git
+   cd leetcode-sync
+   npm install
    ```
-2. Open `chrome://extensions` in Chrome.
-3. Turn on **Developer mode** (top right).
-4. Click **Load unpacked** and select the `leetcode-sync` folder.
+2. Build the extension:
+   ```sh
+   npm run build
+   ```
+   The result goes to `.output/chrome-mv3/`.
+3. In `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the `.output/chrome-mv3` folder.
+
+After pulling new changes, run `npm run build` again and click the reload button on the extension's card.
 
 ## Setup
 
@@ -67,12 +88,41 @@ Uploading the same problem again in the same language overwrites its file, and t
 
 | File | Role |
 |---|---|
-| `inject.js` | Runs inside LeetCode's page and watches its `fetch` calls for the submission check that comes back **Accepted** |
-| `content.js` | Gets that signal, fetches the submission details (code, language, runtime) from LeetCode's GraphQL API and shows the notifications |
-| `background.js` | Service worker that commits the file through the GitHub Contents API |
-| `options.html` / `options.js` | Settings page for the token, username and repository |
+| `entrypoints/inject.content.ts` | Runs inside LeetCode's page and watches its `fetch` calls for the submission check that comes back **Accepted** |
+| `entrypoints/content.ts` | Gets that signal, fetches the submission details (code, language, runtime) from LeetCode's GraphQL API and shows the notifications |
+| `entrypoints/background.ts` | Service worker that commits the file through the GitHub Contents API |
+| `entrypoints/options/` | Settings page for the token, username and repository |
+| `utils/` | Shared code: message types and checks, typed settings storage, LeetCode and GitHub response types |
 
-`inject.js` has to run in the page's own JavaScript context to see LeetCode's network requests, but from there it can't use `chrome.*` APIs. It passes the submission ID to `content.js` with `window.postMessage`.
+`inject.content.ts` has to run in the page's own JavaScript context (`world: "MAIN"`) to see LeetCode's network requests, but from there it can't use extension APIs. It passes the submission ID to `content.ts` with `window.postMessage`.
+
+There is no `manifest.json` in the repo: [WXT](https://wxt.dev) generates it from `wxt.config.ts`, `package.json` (name, version, description) and the options each entrypoint declares.
+
+## Development
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Opens Chrome with the extension loaded and reloads it when you save a file |
+| `npm run dev:firefox` | Same, in Firefox |
+| `npm run build` | Production build in `.output/chrome-mv3/` |
+| `npm run zip` | Builds and packs a `.zip` ready to upload to the Chrome Web Store |
+| `npm run compile` | Type-checks the project with TypeScript |
+
+## Releasing
+
+Every push to `main` and every pull request is type-checked and built by GitHub Actions (`.github/workflows/ci.yml`).
+
+Releases are made from `main` only. To publish a new version:
+
+1. Bump `version` in `package.json` (it becomes the extension's version) and get that change onto `main`.
+2. Tag that commit on `main` with the same version and push the tag:
+   ```sh
+   git checkout main && git pull
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+
+The workflow checks that the tagged commit is on `main` and that the tag matches `package.json`, then builds the zip and creates a GitHub release with it attached and notes generated from the commits.
 
 ## Limitations
 
